@@ -55,6 +55,30 @@ script or loop you write, and anything sent to the background.
 
 A quick command that finishes within 30 seconds needs nothing extra.
 
+## Core principle: every port depends on published releases
+
+**Every port depends only on published releases of its dependencies.**
+This is the maintainer's instruction: "for all ports, ts,go,rs, each
+repo MUST use public published versions of deps". It covers TypeScript,
+Go and Rust alike, and every manifest this repository commits:
+
+- **A committed manifest names a published version**: an npm range that
+  the npm registry resolves, a Go module version on the module proxy, a
+  crates.io version. Never a `file:`, `link:` or `portal:` specifier or
+  a bare path, a `replace` that leaves this repository, a committed
+  `go.work`, or a Cargo `path` that leaves this repository. A path inside
+  this repository, to a harness or a benchmark of its own, names no
+  other repository and stays.
+- **CI resolves what a consumer resolves.** Every workflow builds and
+  tests this repository against the registries, at the versions its
+  manifests and lockfiles name. None clones, links or builds another
+  repository in place of a dependency.
+- **A change in another repository arrives by its release.** It is
+  published there first, and this repository's manifest then moves to
+  that release, its latest, as the first core principle has it. A
+  sibling checkout linked for local work is never committed, and a test
+  passed against one says nothing of what a consumer installs.
+
 ## What this project is
 
 `@tabnas/feed` is a **feed grammar plugin**: it parses RSS (0.90, 0.91,
@@ -88,7 +112,7 @@ exported for callers working with `raw` output.
 | [`alchemy/render.alc`](alchemy/render.alc) | **The feed's render**, an [alchemy](https://github.com/tabnas/alchemy) library whose entry point `feed-render` writes the events of a feed tree, the Atom-shaped tree the reader builds, as one Atom 1.0 document: each member as the element Atom names for it, the feed's entries after its other members as Atom requires, each written as it comes, since every reader puts them last (a member of the feed after them is refused part way) and the rest in the tree's order, an id, a title or an updated Atom requires and the tree lacks by the conventions the loss list states, a date in RFC 822's form as the same instant in RFC 3339's and one in neither as that convention's date with a category keeping its text, an author where Atom requires one and the tree gives none by a convention too, an xhtml text or content as escaped html, a null member not at all, and a character XML 1.0 cannot carry as U+FFFD. Every definition is named `feed-...`. The `translate` object in [`tabnas.plugin.json`](tabnas.plugin.json) names it, says the tree has the schema `feed` and an object at its root (`schema`, `root`), and lists what a written document does not keep (`loss`), RSS's channel and item fields the reader's mapping leaves out among them. |
 | [`alchemy/embed.alc`](alchemy/embed.alc) | **The feed's embedding**, beside the render: `feed-embed` takes any plain tree to a feed, an object's members, an array's elements or a scalar root as its entries, each titled by its value's own `title` or by its key or position, its content its value's compact JSON text, and its categories of the scheme `tag:tabnas.dev,2026:feed-embed` the value's events, exactly, with the feed's other members null before them so that the render writes each entry as it comes; `feed-unembed` reads such a feed back to the plain tree, a number through alchemy's `number`. The file's header states every rule and what the reverse refuses. |
 | [`alchemy/transduce.alc`](alchemy/transduce.alc) | **The feed's transducer part**, beside the render: `feed-transduce` reads the grammar's rule passes, which are xml's, and writes the events of the tree the reader builds, members in the reader's order, as they come, for a host that reads parser events (dmog's `translate`), so a feed streams where the reader converts it only once the root element closes. `format` and `version` are written at the root's start; the feed's own members are held, each captured under `max_metadata_bytes`, until the first entry begins or the feed ends, then written as the reader computes them; each entry or item is captured on its own under `max_record_bytes` and written as it closes. A member of the feed after the first entry that changes what was written (RSS allows one), and a channel after an item of an RSS feed's root, are refused part way with `fail :unstreamable` (STREAMABILITY_UNKNOWN), which a host reads with `--whole`; one that changes nothing, a second id say, is ignored as the reader ignores it. Every definition is named `feed-transduce-...`, and the file's header states the passes, the units the reading writes and the state of each stage. The manifest names it as `transduce`, and gives no `whole` sentence. |
-| [`ts/embed-translate.js`](ts/embed-translate.js) | Writes the manifest and the three alchemy files into `ts/src/translate.ts` and copies them into `go/translate/` and `rs/translate/`, where `go:embed` and `include_str!` can reach them; `npm run embed` runs it, and so does `npm run build`, which embeds first. `translate()` hands the parts to a host in all three runtimes (`Translate()` in Go), and `ts/test/translate.test.ts`, `go/translate_test.go` and `rs/tests/translate_test.rs` fail until every copy is its file, so change a file at the root and run the embed; never edit a copy. Running the parts needs alchemy, which this repository does not depend on, so the round trip runs in the host's suites ([dmog](https://github.com/tabnas/dmog)), whose Rust tests take this checkout by path and read a feed through the transducer part; the transducer part's header records what it was measured against. These suites hold the parts' text: the copies, the entries, every name `feed-...` and none in two parts, and the codes the transducer fails with. |
+| [`ts/embed-translate.js`](ts/embed-translate.js) | Writes the manifest and the three alchemy files into `ts/src/translate.ts` and copies them into `go/translate/` and `rs/translate/`, where `go:embed` and `include_str!` can reach them; `npm run embed` runs it, and so does `npm run build`, which embeds first. `translate()` hands the parts to a host in all three runtimes (`Translate()` in Go), and `ts/test/translate.test.ts`, `go/translate_test.go` and `rs/tests/translate_test.rs` fail until every copy is its file, so change a file at the root and run the embed; never edit a copy. Running the parts needs alchemy, which this repository does not depend on, so the round trip runs in the host's suites ([dmog](https://github.com/tabnas/dmog)), whose Rust tests take `tabnas-feed` from crates.io and read a feed through the transducer part; the transducer part's header records what it was measured against. These suites hold the parts' text: the copies, the entries, every name `feed-...` and none in two parts, and the codes the transducer fails with. |
 | [`test/divergent.tsv`](test/divergent.tsv) | The divergence register: where a port disagrees, with a column per runtime, executed rather than described. Argued in [`DIVERGENCE.md`](DIVERGENCE.md). |
 | [`test/spec/`](test/spec/) | Shared `.tsv` conformance fixtures. All three runtimes auto-discover this dir; the header row's second column name selects what is compared (`expected` = the parse result, `detect` = the dialect report). See [`test/AGENTS.md`](test/AGENTS.md). |
 | [`test/feedparser-wellformed/`](test/feedparser-wellformed/) | Vendored well-formed feed corpus from kurtmckee/feedparser (BSD 2-Clause), in `atom10/` `atom/` `rss/` `rdf/` subdirs. All three runtimes parse these and assert detection. See `THIRD_PARTY_NOTICES.md`. |
@@ -105,11 +129,9 @@ turn depends on **parser**, the engine. No port depends on **jsonic** at
 run time (the maintainer's ruling of 2026-10-06 moved the Rust crate,
 and xml's TypeScript and Rust, off it); it is a development dependency
 in all three, for the test suites. Every one of them is published, to npm,
-the Go module proxy and crates.io. TypeScript and Go take the published
-versions; the Rust crate's committed manifest takes its siblings by path,
-so in this repository they resolve as sibling checkouts (the release
-workflow swaps in crates.io versions when it publishes `tabnas-feed`).
-Read the manifests rather than this list when the two disagree:
+the Go module proxy and crates.io, and every port takes the published
+versions, as the third core principle requires. Read the manifests rather
+than this list when the two disagree:
 
 - TypeScript `ts/package.json` `peerDependencies` are `@tabnas/parser`
   and `@tabnas/xml`, each `">=0"`. The TypeScript source never imports
@@ -118,10 +140,9 @@ Read the manifests rather than this list when the two disagree:
   `@tabnas/jsonic`, and
   `@tabnas/debug`, `@tabnas/railroad` and `@tabnas/support` are
   `devDependencies` at `"*"`, so a plain `npm install` takes the REGISTRY
-  build of each. Nothing here pins a `file:` path: a checkout that must
-  resolve a sibling is linked after the install (see "Running the
-  TypeScript half from a clean checkout" below), which is also what CI
-  does.
+  build of each, and so does CI. Nothing here pins a `file:` path, and a
+  sibling linked over an installed package for local work (see "Running
+  the TypeScript half from a clean checkout" below) is never committed.
 - Go `go/go.mod` requires `github.com/tabnas/jsonic/go`,
   `github.com/tabnas/parser/go`, `github.com/tabnas/support/go` and
   `github.com/tabnas/xml/go`, with `github.com/tabnas/json/go` indirect.
@@ -131,24 +152,27 @@ Read the manifests rather than this list when the two disagree:
   `github.com/tabnas/parser/go`; admin's `tasks/clib-rollout.tsv`). jsonic
   is required for the tests, which install the plugin on a jsonic engine.
   It carries **no `replace` directives** — that is the committed state and
-  the release check in "Releasing" asserts it. A sibling resolution comes
-  from a `go.work` kept one level up, never from a `replace` in this repo.
+  the release check in "Releasing" asserts it — and each `require` names
+  that module's latest release on the module proxy. A `go.work` written one
+  level up for local work is never committed, and CI uses none.
 
-- Rust `rs/Cargo.toml` takes every dependency by PATH: `tabnas`
-  (`../../parser/rs`) and `tabnas-xml` (`../../xml/rs`), plus
-  `tabnas-support` (`../../support/rs`), `tabnas-debug`
-  (`../../debug/rs`) and `tabnas-jsonic` (`../../jsonic/rs`, which brings
-  `tabnas-json` from `../../json/rs`) as dev-dependencies. `make`,
-  `make_with` and `parse` build on the engine (`Tabnas::new()`), as Go's
-  C library does. `ci/rust/run.sh` checks for each checkout before it
-  runs anything.
+- Rust `rs/Cargo.toml` takes every dependency from crates.io, each at its
+  latest release: `tabnas` (package `tabnas-parser`) and `tabnas-xml`,
+  plus `tabnas-support`, `tabnas-debug` and `tabnas-jsonic` (which brings
+  `tabnas-json`) as dev-dependencies. `make`, `make_with` and `parse`
+  build on the engine (`Tabnas::new()`), as Go's C library does.
+  `rs/Cargo.lock` is committed, and `ci/rust/run.sh` runs every cargo
+  command `--locked`, so the gate tests the resolution the lock records.
+  Until 10 December 2026 the manifest took these crates by path from
+  sibling checkouts, which the maintainer ruled wrong that day.
 
-TypeScript and Go need no sibling checkout. The Rust crate needs the path
-siblings above cloned beside this repo. To test against unreleased
-siblings, clone them, build their TS (`cd <dep>/ts && npm install && npm
-run build`) and link them as "Running the TypeScript half from a clean
-checkout" below describes. CI clones and builds them all in order (see
-below).
+No port needs a checkout beside this one: npm, the Go module proxy and
+crates.io supply every dependency, at the versions the manifests and
+lockfiles name, and CI resolves exactly that. To try a change to a
+dependency before it is released, link a sibling for local work as
+"Running the TypeScript half from a clean checkout" below describes. That
+wiring is never committed, and a run against it says nothing of what a
+consumer installs: the change reaches this repository by its release.
 
 All three test suites construct a parser as **jsonic + Feed**, as they
 always have. The bare engine, **parser + Feed**, gives the same results:
@@ -337,8 +361,9 @@ cd rs && cargo fmt --check
 `--all-targets` does NOT include doctests, so `cargo test --doc` is a
 separate line: the crate README is included under `#[cfg(doctest)]` and a
 stale example would otherwise pass a gate that never ran it.
-`bash ci/rust/run.sh` from the repo root is the whole gate, and it
-restores `rs/Cargo.lock` on exit so a run leaves the tree as it found it.
+`bash ci/rust/run.sh` from the repo root is the whole gate: it runs every
+cargo command `--locked`, so it tests the resolution `rs/Cargo.lock`
+records and never rewrites the lock.
 
 **Always pass `-count=1` to the Go suite.** `test/spec/*.tsv`,
 `test/feedparser-wellformed/` and the fetched corpora all sit ABOVE the Go
@@ -347,15 +372,16 @@ editing a shared fixture replays a cached `ok ... (cached)` and the new rows
 never run — a green tick that proves nothing. The `test-go` Makefile target
 passes it.
 
-**`GOWORK=off` is not the same run.** Where admin's `scripts/link.sh` has
-written a `go.work` one level up, `go test` from `go/` picks it up and
-resolves `github.com/tabnas/xml/go` to the sibling checkout; `GOWORK=off go
-test`, or a run with no `go.work`, resolves the last *published* module. Confirm
-which you are in with `go list -m github.com/tabnas/xml/go` — a bare module
-path means sibling, a path with a version means published. An unpublished
-`xml` fix is invisible to the `GOWORK=off` run, so a green `GOWORK=off` suite
-proves nothing about it (and today an unpublished `xml` fix is exactly what
-the feedvalidator harness depends on — see "Conformance" below).
+**`GOWORK=off` is the run CI makes.** CI uses no workspace, so `go test`
+there resolves every `github.com/tabnas/*` module at the version
+`go/go.mod` names, from the module proxy. Where admin's `scripts/link.sh`
+has written a `go.work` one level up for local work, `go test` from `go/`
+picks it up and resolves `github.com/tabnas/xml/go` to the sibling checkout
+instead; `GOWORK=off go test` resolves the *published* module, as CI does.
+Confirm which you are in with `go list -m github.com/tabnas/xml/go` — a
+bare module path means sibling, a path with a version means published. An
+unreleased `xml` fix is invisible to the `GOWORK=off` run and to CI until
+xml publishes it and `go/go.mod` moves to that release.
 
 Or via the top-level `Makefile` (ts canonical; go and rs track it):
 
@@ -385,19 +411,21 @@ any drifts. They fail (never skip) if `ts/package.json` cannot be read.
 
 `ts/` ships **no `node_modules` and no lockfile** — `package-lock.json` is
 gitignored, deliberately, under "Never commit the local wiring" below. So a
-fresh clone cannot run the shared-fixture contract until two things happen,
-and the second is the one that is easy to miss:
+fresh clone runs the shared-fixture contract after one step; the second is
+for local work only, and is the one that is easy to forget to undo:
 
 1. `cd ts && npm install`. The `@tabnas/*` devDependencies are `"*"`, so this
-   takes the **registry** build of each.
-2. Point the `@tabnas/*` packages at the sibling checkouts, if the change you
-   are verifying depends on an unreleased one. `test/spec/xml-layer.tsv` pins
+   takes the **registry** build of each, the latest release: what CI
+   installs and what a consumer gets.
+2. Only to try a change that depends on an unreleased sibling, point that
+   `@tabnas/*` package at a sibling checkout. `test/spec/xml-layer.tsv` pins
    behaviour that arrived in `@tabnas/xml`, so a registry build older than the
    row fails it — correctly. Replace `ts/node_modules/@tabnas/<dep>` with a
    symlink to `../../../<dep>/ts` and build that sibling first
-   (`cd ../../<dep>/ts && npm install && npm run build`). This is what the CI
-   `ts` job's link step does, and it is local wiring: none of it may be
-   committed.
+   (`cd ../../<dep>/ts && npm install && npm run build`). This is local
+   wiring: none of it may be committed, CI does nothing of the kind, and a
+   run against it says nothing of what a consumer installs. The change
+   reaches this repository by the sibling's release.
 
 `ts/test/doc-examples.test.ts` resolves a doc example's `require` through
 `node_modules` first, so it sees whatever steps 1 and 2 left there. Only a
@@ -433,8 +461,9 @@ Each line is a subshell. `npm test` compiles first — its `pretest` runs
 what you edited. The focused runners have their own hooks, because npm
 runs `pre<name>` only for the matching name — `test-some` would otherwise
 still run the previous artifact. On the Go side never drop `-count=1`, and
-remember that `GOWORK=off` is a different run — it resolves the
-*published* `@tabnas/xml`, not the sibling (see "Build & test" above).
+remember that a `go.work` linked for local work makes a different run:
+`GOWORK=off` resolves the *published* `@tabnas/xml`, as CI does, not the
+sibling (see "Build & test" above).
 
 That was not always true, and it is worth knowing why the line above no
 longer says `npm run build && npm test`. `pretest` existed but only
@@ -505,8 +534,8 @@ The steps, in order:
    ```
 
    **Removing the lockfile is not enough on its own.** It does not touch
-   `node_modules`, and the sibling symlinks that make local development work
-   (`ts/node_modules/@tabnas/…` pointing at a checkout) survive it — the
+   `node_modules`, and a sibling symlinked there for local work
+   (`ts/node_modules/@tabnas/…` pointing at a checkout) survives it — the
    suite then passes against unreleased code while appearing to verify the
    published one. Reinstalling is the part that matters.
 
@@ -669,8 +698,8 @@ re-dispatch.
 ### Never commit the local wiring
 
 Testing against unreleased siblings means symlinked `node_modules`,
-`replace` directives and a workspace. None of it may reach a commit, and
-`git add -A` is how it does:
+`replace` directives, a workspace and a Cargo `path`. None of it may reach
+a commit, and `git add -A` is how it does:
 
 - `go mod edit -replace …=/abs/path` — CI reports it as `replacement
   directory /… does not exist`.
@@ -866,29 +895,22 @@ proof-of-fix, without needing the corpus. Keep them: they are the reason a
 future `@tabnas/xml` regression is caught here in a second rather than in a
 corpus run.
 
-**CI resolves the sibling `xml` from its `main`, not the published package.**
-That no longer changes the result, but it still changes what a red run
-means, so know which one you are in. `polyglot-ci` clones the deps listed in
-`.github/workflows/ci.yml` and then:
-
-- **`go` job** — runs `go work use` over the clones, so `xml/go` resolves to
-  the sibling checkout and the `require` in `go/go.mod` is never fetched.
-- **`ts` job** — after `npm i`, a link step replaces each installed
-  `@tabnas/*` with a symlink to the sibling `ts/` (a *copy* on the Windows
-  runner, where unprivileged symlinks are unreliable) and only then builds.
-  So the `"*"` devDependency specs are overridden too.
-
-The consequence to hold on to: a CI green proves the SIBLING is good, and a
-`GOWORK=off` green proves the PUBLISHED module is good. Both are green
-today. When they diverge again, the difference is a dependency release, not
-a defect in this repo, and the way to say which is
-`go list -m github.com/tabnas/xml/go` — a bare module path means sibling, a
-path with a version means published.
+**CI resolves the published `xml`, as a consumer does.** `ci.yml` gives
+`polyglot-ci` no `deps`, so it clones and links no other repository: the
+`go` job resolves `github.com/tabnas/xml/go` at the version `go/go.mod`
+names, from the module proxy, and the `ts` job installs the latest
+`@tabnas/*` releases from npm. Until 10 December 2026 both jobs built
+xml's `main` from a clone instead, so a CI green proved the sibling rather
+than the release. Now a CI green and a `GOWORK=off` green are the same
+claim, about the published packages. A run against a sibling linked for
+local work is a claim about that checkout alone; say which one you made,
+and `go list -m github.com/tabnas/xml/go` tells you — a bare module path
+means sibling, a path with a version means published.
 
 Do **not** "fix" a red published-resolution run by reverting an
 `xml-layer.tsv` row, skipping the conformance suites, or repointing a
 devDependency at a local path — all three trade a real signal for a green
-tick.
+tick. A row that needs an unreleased `xml` fix waits for xml's release.
 
 The 18-document must-reject set is the 14 that upstream annotates
 `Expect: SAXError` plus 4 that are objectively not well-formed but carry an
@@ -959,21 +981,14 @@ cases, which need byte-level encoding sniffing — `@tabnas/feed` takes a
 
 The old per-repo `.github/workflows/build.yml` is gone. CI is now a thin
 caller: `.github/workflows/ci.yml` (push/PR on `main`) delegates to the org
-workflow `tabnas/.github/.github/workflows/polyglot-ci.yml@main`, passing the
-sibling closure it must clone and build first:
-
-```yaml
-with:
-  deps: "parser support debug json jsonic xml"
-```
-
-That string is copied from `.github/workflows/ci.yml`, and the workflow is
-the authority: if the two ever disagree, the workflow is what runs and this
-line is the stale one. It is the transitive closure this repo actually
-needs — `support` supplies the shared fixture loader, and neither `abnf` nor
-`railroad` is on the build path, despite `@tabnas/railroad` sitting in
-`ts/package.json` `devDependencies` for regenerating the railroad diagram by
-hand.
+workflow `tabnas/.github/.github/workflows/polyglot-ci.yml@main`, with no
+`deps`, so that workflow clones and links no other repository: the
+TypeScript job installs every `@tabnas/*` package from npm and the Go job
+resolves every module from the module proxy, at the versions this
+repository's manifests name, as a consumer gets them (admin ADR-34). Until
+10 December 2026 it passed `deps: "parser support debug json jsonic xml"`
+and built each of those from its `main`. The workflow is the authority: if
+it and this paragraph ever disagree, the workflow is what runs.
 
 `.github/workflows/release.yml` builds and publishes. What `ci.yml` runs
 lives in the org workflow, so change the matrix and steps there, not in
@@ -990,7 +1005,8 @@ names which is which.
 The Rust gate, [`.github/workflows/rust.yml`](.github/workflows/rust.yml),
 was staged under `ci/` and has been promoted. It runs
 `ci/rust/run.sh`, which is also what a contributor runs locally, so the
-two cannot say different things.
+two cannot say different things. Every crate comes from crates.io at the
+version `rs/Cargo.lock` records, and no other repository is cloned.
 
 ## Agent tooling
 

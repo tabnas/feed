@@ -86,10 +86,11 @@ demand. It never skips when the corpus is absent; it fails.
 Pass `-count=1`: all three of those live above the Go module root, so Go does
 not treat them as test inputs and would otherwise replay a cached pass.
 
-Where the `link.sh` script from `tabnas/admin` has written a `go.work` one
-level up, `go test` here resolves the sibling `@tabnas/xml` checkout through
-it; `GOWORK=off go test`, or a checkout with no `go.work`, resolves the
-published module instead.
+`go test` resolves every module at the version `go.mod` names, from the
+module proxy, as CI does. Where the `link.sh` script from `tabnas/admin`
+has written a `go.work` one level up for local work, `go test` here
+resolves the sibling `@tabnas/xml` checkout through it instead;
+`GOWORK=off go test` resolves the published module.
 The two are not interchangeable; check with
 `go list -m github.com/tabnas/xml/go`.
 

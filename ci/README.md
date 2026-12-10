@@ -35,13 +35,12 @@ Both of these were staged here and now run from `.github/workflows/`:
   `make prose` runs the same check locally.
 
 - **`rust.yml`** — the Rust port gate: format, build, tests,
-  doctests and clippy with `-D warnings`, plus a lockfile comparison that
-  exempts the sibling path crates. Everything it does lives in
-  `ci/rust/run.sh`, so the workflow and a local run cannot say different
-  things; `bash ci/rust/run.sh` is that local run.
+  doctests and clippy with `-D warnings`, each `--locked`. Everything it
+  does lives in `ci/rust/run.sh`, so the workflow and a local run cannot
+  say different things; `bash ci/rust/run.sh` is that local run.
 
-  It needs the sibling checkouts (`parser` and `xml`, and for the tests
-  `json`, `jsonic`, `support` and `debug`) and no secrets. It clones
-  them from `main` rather than from a release, which is what the Go and
-  TypeScript jobs already do and what `test/spec/xml-layer.tsv` depends
-  on.
+  Every crate comes from crates.io at the version `rs/Cargo.lock`
+  records, and no other repository is cloned; it needs no secrets. Until
+  10 December 2026 it cloned `parser` and `xml`, and for the tests
+  `json`, `jsonic`, `support` and `debug`, from their `main`, for a
+  manifest that took them by path.
