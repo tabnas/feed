@@ -1,10 +1,11 @@
 # Build, test and publish the TypeScript (ts/), Go (go/) and Rust (rs/)
 # implementations. ts/ is canonical; go/ and rs/ track it.
 #
-# TypeScript and Go build against the published @tabnas siblings (npm, the
-# Go proxy); admin/scripts/link.sh can point them at local checkouts instead
-# (node_modules symlinks + a go.work one level up). rs/ takes its tabnas
-# crates by path from sibling checkouts.
+# Every port builds against published releases, at the versions the
+# manifests and lockfiles name: @tabnas/* from npm, the Go modules from the
+# Go proxy, and rs/'s tabnas crates from crates.io. admin/scripts/link.sh
+# can point TypeScript and Go at local checkouts for local work
+# (node_modules symlinks + a go.work one level up); never commit that.
 
 .PHONY: all build test clean build-ts build-go build-rs test-ts test-go \
         test-rs clean-ts clean-go clean-rs publish-ts publish-go version-rs \
@@ -80,10 +81,9 @@ tags-go:
 # --- Rust (crate in rs/) ---
 #
 # The crate takes the engine, the xml grammar, and for its tests the
-# jsonic grammar, the fixture runner and the debug plugin as SIBLING
-# CHECKOUTS by path; they are on crates.io, but the committed manifest
-# stays path-only. ci/rust/run.sh is the full gate
-# and checks for them first. These targets are the fast inner loop.
+# jsonic grammar, the fixture runner and the debug plugin from crates.io,
+# at the versions rs/Cargo.lock records. ci/rust/run.sh is the full gate,
+# every command --locked. These targets are the fast inner loop.
 build-rs:
 	cd rs && cargo build --all-targets
 

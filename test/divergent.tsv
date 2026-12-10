@@ -26,8 +26,8 @@ input	ts	go	rust	why
 # TypeScript and Go halves would read the `ts` and `go` columns of this
 # same file.
 #
-# Every row is MEASURED against the sibling checkouts, by running each
-# port, on the date the row is added.
+# Every row is MEASURED against the published releases the manifests
+# name, by running each port, on the date the row is added.
 #
 # The register is EMPTY today: the three ports agree on every input this
 # repository measures. That is the state to keep it in. An empty register

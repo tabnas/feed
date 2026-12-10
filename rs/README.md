@@ -227,10 +227,9 @@ its dependents, so `tabnas-feed` alone does not put the others in your
 extern prelude, and the examples above that name them would not resolve.
 Only `FeedError` is re-exported.
 
-In this repository, `Cargo.toml` takes the engine and `tabnas-xml` by path
-from sibling checkouts instead, as it does the test-only crates, and the
-release workflow swaps those paths for crates.io versions, and drops the
-test-only ones, when it publishes this crate.
+This repository's own `Cargo.toml` takes the engine, `tabnas-xml` and the
+test-only crates from crates.io too, at the versions its `Cargo.lock`
+records, so its builds and tests use what you get.
 
 ## Untrusted input
 
